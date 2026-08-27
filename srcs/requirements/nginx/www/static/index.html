@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>INCEPTION — 42</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23090c10'/%3E%3Cpolygon points='10,10 54,10 54,40 40,54 10,54' fill='%234fd8ff'/%3E%3Ctext x='31' y='40' font-family='monospace' font-weight='800' font-size='22' fill='%23090c10' text-anchor='middle'%3E42%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#090c10;
+    --bg-alt:#0d1117;
+    --panel:#12171f;
+    --panel-hover:#181f29;
+    --border:#212a35;
+    --border-strong:#30404f;
+    --text:#eef1f6;
+    --text-dim:#8b96a5;
+    --text-faint:#525d6b;
+    --accent:#4fd8ff;
+    --accent-rgb:79,216,255;
+    --accent-soft:rgba(79,216,255,.1);
+    --accent2:#ff8a4c;
+    --accent2-rgb:255,138,76;
+    --accent2-soft:rgba(255,138,76,.1);
+    --good:#7cffb2;
+    --good-rgb:124,255,178;
+    --bad:#ff5c72;
+    --bad-rgb:255,92,114;
+    --font-display:'JetBrains Mono',ui-monospace,monospace;
+    --font-body:'Inter',-apple-system,sans-serif;
+    --font-mono:'JetBrains Mono',ui-monospace,monospace;
+    --radius:14px;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html,body{height:100%;}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:var(--font-body);
+    overflow:hidden;
+    position:relative;
+    -webkit-font-smoothing:antialiased;
+  }
+  ::selection{background:var(--accent);color:#04070a;}
+
+  /* ---------- ambient background ---------- */
+  .bg{
+    position:fixed;inset:0;z-index:0;pointer-events:none;
+    background:
+      radial-gradient(60vw 60vw at 12% 8%, rgba(var(--accent-rgb),.10), transparent 60%),
+      radial-gradient(50vw 50vw at 88% 92%, rgba(var(--accent2-rgb),.09), transparent 60%),
+      linear-gradient(var(--bg-alt), var(--bg));
+  }
+  .bg::before{
+    content:"";
+    position:absolute;inset:0;
+    background-image:
+      linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px);
+    background-size:42px 42px;
+    -webkit-mask-image:radial-gradient(80% 70% at 50% 40%, #000 30%, transparent 78%);
+            mask-image:radial-gradient(80% 70% at 50% 40%, #000 30%, transparent 78%);
+    animation:driftGrid 40s linear infinite;
+  }
+  @keyframes driftGrid{
+    from{background-position:0 0, 0 0;}
+    to{background-position:420px 210px, 420px 210px;}
+  }
+  .scanline{
+    position:fixed;inset:0;z-index:1;pointer-events:none;opacity:.5;
+    background:repeating-linear-gradient(180deg, rgba(0,0,0,0) 0, rgba(0,0,0,0) 2px, rgba(0,0,0,.10) 3px);
+    mix-blend-mode:overlay;
+  }
+
+  /* ---------- badge / logo mark ---------- */
+  .mark{display:inline-flex;align-items:center;gap:.55em;}
+  .mark svg{display:block;}
+  .mark .word{font-family:var(--font-display);font-weight:800;letter-spacing:.02em;}
+
+  /* ---------- deck shell ---------- */
+  .deck{position:relative;z-index:2;height:100vh;width:100vw;}
+  .slide{
+    position:absolute;inset:0;
+    display:flex;flex-direction:column;justify-content:center;
+    padding:clamp(20px,5vw,72px) clamp(20px,7vw,110px);
+    opacity:0;transform:translateX(48px) scale(.99);
+    transition:opacity .55s cubic-bezier(.22,.61,.36,1), transform .55s cubic-bezier(.22,.61,.36,1);
+    pointer-events:none;overflow-y:auto;
+  }
+  .slide::-webkit-scrollbar{width:0;height:0;}
+  .slide.active{opacity:1;transform:translateX(0) scale(1);pointer-events:auto;z-index:3;}
+  .slide.prev{opacity:0;transform:translateX(-48px) scale(.99);}
+  .slide-inner{max-width:1180px;margin:0 auto;width:100%;}
+
+  .eyebrow{
+    display:inline-flex;align-items:center;gap:.6em;
+    font-family:var(--font-mono);font-size:12.5px;letter-spacing:.16em;
+    text-transform:uppercase;color:var(--accent);
+    margin-bottom:18px;
+  }
+  .eyebrow::before{content:"";width:22px;height:1px;background:var(--accent);opacity:.6;}
+  .eyebrow .idx{color:var(--text-faint);}
+
+  h1.title{
+    font-family:var(--font-display);font-weight:800;
+    font-size:clamp(30px,5.2vw,64px);line-height:1.04;letter-spacing:-.01em;
+    max-width:16ch;
+  }
+  h1.title .accent{color:var(--accent);}
+  h1.title .accent2{color:var(--accent2);}
+
+  p.lede{
+    margin-top:20px;font-size:clamp(15px,1.6vw,19px);line-height:1.6;
+    color:var(--text-dim);max-width:62ch;
+  }
+  code, .mono{font-family:var(--font-mono);}
+
+  /* ---------- hero ---------- */
+  .hero-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:56px;align-items:center;}
+  @media (max-width:900px){.hero-grid{grid-template-columns:1fr;gap:34px;}}
+
+  .terminal{
+    background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);
+    box-shadow:0 30px 60px -20px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.03);
+    overflow:hidden;
+  }
+  .terminal-bar{
+    display:flex;align-items:center;gap:8px;
+    padding:11px 14px;border-bottom:1px solid var(--border);background:rgba(255,255,255,.015);
+  }
+  .terminal-bar span{width:10px;height:10px;border-radius:50%;display:inline-block;}
+  .terminal-bar span:nth-child(1){background:#ff5f57;}
+  .terminal-bar span:nth-child(2){background:#febc2e;}
+  .terminal-bar span:nth-child(3){background:#28c840;}
+  .terminal-bar .path{margin-left:10px;font-family:var(--font-mono);font-size:12px;color:var(--text-faint);width: 100%; padding-bottom: 15px;}
+  .terminal-body{padding:20px 22px;font-family:var(--font-mono);font-size:13.5px;line-height:1.85;min-height:230px;}
+  .terminal-body .prompt{color:var(--good);}
+  .terminal-body .cmd{color:var(--text);}
+  .out-line{color:var(--text-dim);opacity:0;transform:translateY(4px);transition:opacity .35s ease, transform .35s ease;}
+  .out-line.show{opacity:1;transform:translateY(0);}
+  .out-line .ok{color:var(--good);}
+  .cursor{display:inline-block;width:8px;height:15px;background:var(--accent);vertical-align:-2px;animation:blink 1s step-end infinite;}
+  @keyframes blink{50%{opacity:0;}}
+
+  .stack-vis{display:flex;flex-direction:column;gap:10px;margin-top:22px;}
+  .stack-vis .box{
+    display:flex;align-items:center;justify-content:space-between;gap:10px;
+    border:1px solid var(--border);background:rgba(255,255,255,.02);
+    border-radius:10px;padding:10px 14px;font-family:var(--font-mono);font-size:12.5px;
+    opacity:0;transform:translateY(8px) scale(.97);
+    transition:opacity .5s ease, transform .5s ease, border-color .3s ease;
+  }
+  .stack-vis .box.show{opacity:1;transform:translateY(0) scale(1);}
+  .stack-vis .box .dot{width:7px;height:7px;border-radius:50%;background:var(--good);box-shadow:0 0 8px rgba(var(--good-rgb),.8);flex:none;}
+  .stack-vis .box .dot.pulse{animation:pulseDot 1.6s ease-in-out infinite;}
+  @keyframes pulseDot{0%,100%{opacity:1;}50%{opacity:.35;}}
+  .stack-vis .box .name{color:var(--text);flex:1;}
+  .stack-vis .box .tag{color:var(--text-faint);}
+
+  .kicker-row{display:flex;gap:28px;flex-wrap:wrap;margin-top:30px;}
+  .kicker{font-family:var(--font-mono);}
+  .kicker b{display:block;font-size:26px;color:var(--accent);}
+  .kicker span{font-size:11.5px;letter-spacing:.08em;color:var(--text-faint);text-transform:uppercase;}
+
+  /* ---------- cards / grids ---------- */
+  .grid{display:grid;gap:16px;margin-top:34px;}
+  .grid.cols-3{grid-template-columns:repeat(3,1fr);}
+  .grid.cols-2{grid-template-columns:repeat(2,1fr);}
+  @media (max-width:900px){.grid.cols-3,.grid.cols-2{grid-template-columns:1fr;}}
+
+  .card{
+    background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);
+    padding:20px 20px 22px;transition:transform .3s ease, border-color .3s ease, background .3s ease;
+    position:relative;
+  }
+  .card:hover{transform:translateY(-4px);border-color:var(--border-strong);background:var(--panel-hover);}
+  .card .rule-head{display:flex;align-items:center;gap:10px;margin-bottom:10px;}
+  .card h3{font-family:var(--font-mono);font-size:15px;font-weight:700;}
+  .card p{font-size:13.5px;line-height:1.55;color:var(--text-dim);}
+  .icon-ok, .icon-no{
+    flex:none;width:20px;height:20px;border-radius:6px;display:flex;align-items:center;justify-content:center;
+    font-family:var(--font-mono);font-size:12px;font-weight:800;
+  }
+  .icon-ok{background:rgba(var(--good-rgb),.12);color:var(--good);}
+  .icon-no{background:rgba(var(--bad-rgb),.12);color:var(--bad);}
+
+  .callout{
+    margin-top:22px;border:1px dashed rgba(var(--accent2-rgb),.5);background:var(--accent2-soft);
+    border-radius:var(--radius);padding:16px 18px;font-size:13.5px;color:var(--text-dim);
+    display:flex;gap:12px;align-items:flex-start;
+  }
+  .callout b{color:var(--accent2);font-family:var(--font-mono);}
+
+  /* ---------- service slide layout ---------- */
+  .service-grid{display:grid;grid-template-columns:.85fr 1.15fr;gap:52px;align-items:start;}
+  @media (max-width:900px){.service-grid{grid-template-columns:1fr;gap:30px;}}
+  .service-num{
+    font-family:var(--font-display);font-weight:800;color:var(--border-strong);
+    font-size:clamp(60px,9vw,120px);line-height:1;-webkit-text-stroke:1px var(--border-strong);
+  }
+  .facts{margin-top:22px;display:flex;flex-direction:column;gap:10px;}
+  .facts li{list-style:none;display:flex;gap:10px;font-size:13.5px;color:var(--text-dim);line-height:1.5;}
+  .facts li::before{content:"▸";color:var(--accent);flex:none;}
+  .code-card{
+    background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;
+    box-shadow:0 24px 50px -24px rgba(0,0,0,.6);
+  }
+  .code-card .cc-head{
+    padding:10px 16px;border-bottom:1px solid var(--border);font-family:var(--font-mono);
+    font-size:11.5px;color:var(--text-faint);letter-spacing:.06em;text-transform:uppercase;
+    display:flex;justify-content:space-between;
+  }
+  .code-card pre{
+    padding:18px 20px;font-family:var(--font-mono);font-size:12.8px;line-height:1.75;
+    color:var(--text-dim);overflow-x:auto;
+  }
+  .code-card .k{color:var(--accent2);}
+  .code-card .s{color:var(--good);}
+  .code-card .c{color:var(--text-faint);}
+
+  /* ---------- architecture / pipeline ---------- */
+  .pipe{display:flex;flex-direction:column;align-items:center;gap:0;margin-top:30px;}
+  .node{
+    width:100%;max-width:560px;background:var(--panel);border:1px solid var(--border);
+    border-radius:var(--radius);padding:14px 20px;display:flex;align-items:center;gap:14px;
+    font-family:var(--font-mono);font-size:13.5px;position:relative;
+  }
+  .node .dot{width:8px;height:8px;border-radius:50%;background:var(--good);box-shadow:0 0 8px rgba(var(--good-rgb),.7);animation:pulseDot 1.8s ease-in-out infinite;flex:none;}
+  .node .n-title{font-weight:700;color:var(--text);}
+  .node .n-sub{color:var(--text-faint);font-size:11.5px;margin-left:auto;}
+  .node.client{border-style:dashed;color:var(--text-dim);}
+  .connector{width:2px;height:34px;background:linear-gradient(var(--border-strong),var(--border-strong));position:relative;overflow:hidden;}
+  .connector .flow{
+    position:absolute;left:-3px;top:-16px;width:8px;height:8px;border-radius:50%;
+    background:var(--accent);box-shadow:0 0 10px rgba(var(--accent-rgb),.9);
+    animation:flowDown 2.2s linear infinite;
+  }
+  @keyframes flowDown{0%{top:-10%;opacity:0;}10%{opacity:1;}90%{opacity:1;}100%{top:105%;opacity:0;}}
+  .clabel{font-family:var(--font-mono);font-size:11px;color:var(--text-faint);margin:4px 0;letter-spacing:.03em;}
+  .net-wrap{
+    border:1px dashed var(--border-strong);border-radius:20px;padding:26px 10px 14px;
+    display:flex;flex-direction:column;align-items:center;gap:0;position:relative;margin-top:8px;width:100%;
+  }
+  .net-wrap .net-label{
+    position:absolute;top:-12px;left:50%;transform:translateX(-50%);
+    background:var(--bg);padding:2px 12px;font-family:var(--font-mono);font-size:11px;
+    color:var(--accent);letter-spacing:.08em;text-transform:uppercase;border:1px solid var(--border-strong);border-radius:20px;
+  }
+  .vol-tag{
+    font-family:var(--font-mono);font-size:10.5px;color:var(--accent2);background:var(--accent2-soft);
+    border:1px solid rgba(var(--accent2-rgb),.4);padding:2px 8px;border-radius:6px;margin-left:8px;flex:none;
+  }
+
+  /* ---------- closing ---------- */
+  .end-wrap{display:flex;flex-direction:column;align-items:center;text-align:center;gap:18px;}
+  .end-wrap .mark{transform:scale(1.7);margin-bottom:14px;}
+
+  /* ---------- chrome: nav / progress / counter ---------- */
+  .progress{position:fixed;top:0;left:0;height:2px;background:linear-gradient(90deg,var(--accent),var(--accent2));z-index:10;transition:width .5s cubic-bezier(.22,.61,.36,1);}
+  .hud{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;align-items:center;justify-content:space-between;padding:18px clamp(18px,4vw,48px);pointer-events:none;}
+  .hud > *{pointer-events:auto;}
+  .counter{font-family:var(--font-mono);font-size:12px;color:var(--text-faint);letter-spacing:.05em;}
+  .counter b{color:var(--text-dim);}
+  .dots{display:flex;gap:8px;background:rgba(255,255,255,.03);border:1px solid var(--border);padding:8px;border-radius:20px;backdrop-filter:blur(6px);}
+  .dots button{width:7px;height:7px;border-radius:50%;background:var(--border-strong);border:none;cursor:pointer;padding:0;transition:all .25s ease;}
+  .dots button:hover{background:var(--text-faint);}
+  .dots button.on{background:var(--accent);width:20px;border-radius:5px;}
+  .arrows{display:flex;gap:8px;}
+  .arrows button{
+    width:38px;height:38px;border-radius:50%;border:1px solid var(--border);background:rgba(255,255,255,.03);
+    color:var(--text-dim);cursor:pointer;display:flex;align-items:center;justify-content:center;
+    transition:all .2s ease;backdrop-filter:blur(6px);
+  }
+  .arrows button:hover{border-color:var(--accent);color:var(--accent);}
+  .arrows button:focus-visible, .dots button:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
+  .arrows button:disabled{opacity:.3;cursor:default;}
+
+  .hint{
+    position:fixed;top:20px;right:24px;z-index:10;font-family:var(--font-mono);font-size:11.5px;color:var(--text-faint);
+    display:flex;align-items:center;gap:8px;opacity:1;transition:opacity .6s ease;
+  }
+  .hint kbd{border:1px solid var(--border-strong);border-radius:4px;padding:1px 6px;color:var(--text-dim);}
+  .hint.hide{opacity:0;pointer-events:none;}
+
+  @media (prefers-reduced-motion: reduce){
+    *{animation-duration:.001s !important; animation-iteration-count:1 !important; transition-duration:.15s !important;}
+  }
+  [data-reduced] .bg::before, [data-reduced] .connector .flow, [data-reduced] .node .dot, [data-reduced] .stack-vis .dot.pulse{
+    animation:none !important;
+  }
+
+  @media (max-width:600px){
+    .hud{padding:14px 16px;}
+    .hint{display:none;}
+    h1.title{max-width:none;}
+  }
+</style>
+</head>
+<body>
+
+  <div class="bg"></div>
+  <div class="scanline"></div>
+  <div class="progress" id="progress"></div>
+  <div class="hint" id="hint"><span>navegue</span><kbd>←</kbd><kbd>→</kbd></div>
+
+  <main class="deck" id="deck">
+
+    <!-- 0 · HERO -->
+    <section class="slide" data-label="Início">
+      <div class="slide-inner hero-grid">
+        <div>
+          <div class="mark" style="margin-bottom:26px;">
+            <svg width="30" height="30" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="var(--panel)" stroke="var(--border-strong)"/><polygon points="10,10 54,10 54,40 40,54 10,54" fill="var(--accent)"/><text x="31" y="40" font-family="var(--font-mono)" font-weight="800" font-size="22" fill="#04070a" text-anchor="middle">42</text></svg>
+            <span class="word" style="font-size:13px;color:var(--text-faint);letter-spacing:.18em;">SCHOOL · PROJETO DE SISTEMA</span>
+          </div>
+          <h1 class="title" style="max-width:none;font-size:clamp(38px,7.5vw,84px);">INCEPTION<span class="accent">.</span></h1>
+          <p class="lede">Uma máquina virtual. Uma pilha de contêineres construída do zero. Nenhum atalho, nenhuma imagem pronta — só <span class="mono" style="color:var(--text);">Dockerfile</span>, <span class="mono" style="color:var(--text);">docker-compose</span> e as próprias mãos.</p>
+          <div class="kicker-row">
+            <div class="kicker"><b>03</b><span>serviços obrigatórios</span></div>
+            <div class="kicker"><b>1</b><span>rede docker dedicada</span></div>
+            <div class="kicker"><b>0</b><span>imagens prontas</span></div>
+          </div>
+        </div>
+        <div>
+          <div class="terminal">
+            <div class="terminal-bar"><span></span><span></span><span></span><span class="path">lhenriqu@42 — srcs/</span></div>
+            <div class="terminal-body" id="termBody">
+              <div><span class="prompt">$</span> <span class="cmd" id="typedCmd"></span><span class="cursor" id="cursor"></span></div>
+              <div id="outLines" style="margin-top:6px;"></div>
+            </div>
+          </div>
+          <div class="stack-vis" id="stackVis">
+            <div class="box"><span class="dot pulse"></span><span class="name">nginx</span><span class="tag">:443 · tls</span></div>
+            <div class="box"><span class="dot pulse"></span><span class="name">wordpress</span><span class="tag">php-fpm :9000</span></div>
+            <div class="box"><span class="dot pulse"></span><span class="name">mariadb</span><span class="tag">:3306</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 1 · O QUE É -->
+    <section class="slide" data-label="Conceito">
+      <div class="slide-inner">
+        <div class="eyebrow"><span class="idx">01</span> conceito</div>
+        <h1 class="title">Sua própria <span class="accent">infraestrutura</span>, do zero.</h1>
+        <p class="lede">O objetivo é simular a infraestrutura de uma pequena empresa dentro de uma única máquina virtual: cada serviço isolado no seu próprio contêiner, construído a partir de um <code>Dockerfile</code> escrito por você — não a partir de imagens prontas do Docker Hub.</p>
+        <div class="grid cols-3">
+          <div class="card">
+            <div class="rule-head"><span class="icon-ok">✓</span><h3>Dockerfile próprio</h3></div>
+            <p>Cada serviço é construído com um Dockerfile autoral, partindo apenas da imagem base do sistema operacional.</p>
+          </div>
+          <div class="card">
+            <div class="rule-head"><span class="icon-ok">✓</span><h3>Orquestração única</h3></div>
+            <p>Um <code>docker-compose.yml</code> em <code>srcs/</code> sobe toda a stack com um único comando.</p>
+          </div>
+          <div class="card">
+            <div class="rule-head"><span class="icon-ok">✓</span><h3>Isolamento real</h3></div>
+            <p>NGINX, WordPress e MariaDB vivem em contêineres separados, comunicando-se apenas pela rede interna.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2 · REGRAS -->
+    <section class="slide" data-label="Regras">
+      <div class="slide-inner">
+        <div class="eyebrow"><span class="idx">02</span> regras obrigatórias</div>
+        <h1 class="title">O que <span class="accent2">não</span> se faz aqui.</h1>
+        <div class="grid cols-3">
+          <div class="card"><div class="rule-head"><span class="icon-no">✕</span><h3>Sem <code>latest</code></h3></div><p>Toda imagem precisa de versão explícita — nada de tags flutuantes.</p></div>
+          <div class="card"><div class="rule-head"><span class="icon-no">✕</span><h3>Sem <code>network: host</code></h3></div><p>Nada de <code>--link</code> ou host networking: só a rede dedicada do projeto.</p></div>
+          <div class="card"><div class="rule-head"><span class="icon-no">✕</span><h3>Sem gambiarra de processo</h3></div><p>Proibido usar <code>tail -f</code>, <code>sleep infinity</code> ou loops só para manter o contêiner vivo.</p></div>
+          <div class="card"><div class="rule-head"><span class="icon-ok">✓</span><h3>Um serviço por contêiner</h3></div><p>NGINX, WordPress e MariaDB nunca dividem o mesmo contêiner.</p></div>
+          <div class="card"><div class="rule-head"><span class="icon-ok">✓</span><h3>Reinício automático</h3></div><p>Se um contêiner cai, ele volta sozinho — sem intervenção manual.</p></div>
+          <div class="card"><div class="rule-head"><span class="icon-ok">✓</span><h3>Alpine ou Debian</h3></div><p>Somente a penúltima versão estável como base — construída à mão, camada por camada.</p></div>
+        </div>
+        <div class="callout"><b>Entrada única:</b> todo tráfego HTTP entra apenas pelo NGINX, na porta 443, com TLSv1.2 ou 1.3.</div>
+      </div>
+    </section>
+
+    <!-- 3 · ARQUITETURA -->
+    <section class="slide" data-label="Arquitetura">
+      <div class="slide-inner">
+        <div class="eyebrow"><span class="idx">03</span> arquitetura</div>
+        <h1 class="title">O caminho de uma <span class="accent">requisição</span>.</h1>
+        <div class="pipe">
+          <div class="node client"><span>🌐</span><span class="n-title">Navegador</span><span class="n-sub">cliente externo</span></div>
+          <div class="connector"><div class="flow"></div></div>
+          <div class="clabel">HTTPS · :443 · TLSv1.2/1.3</div>
+          <div class="net-wrap">
+            <span class="net-label">rede docker · inception</span>
+            <div class="node"><span class="dot"></span><span class="n-title">nginx</span><span class="n-sub">entrada única</span></div>
+            <div class="connector"><div class="flow"></div></div>
+            <div class="clabel">FastCGI · :9000</div>
+            <div class="node"><span class="dot"></span><span class="n-title">wordpress + php-fpm</span><span class="n-sub">aplicação</span><span class="vol-tag">volume</span></div>
+            <div class="connector"><div class="flow"></div></div>
+            <div class="clabel">SQL · :3306</div>
+            <div class="node"><span class="dot"></span><span class="n-title">mariadb</span><span class="n-sub">dados</span><span class="vol-tag">volume</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4 · NGINX -->
+    <section class="slide" data-label="NGINX">
+      <div class="slide-inner service-grid">
+        <div>
+          <div class="service-num">04</div>
+          <h1 class="title" style="margin-top:6px;">nginx<span class="accent">.</span></h1>
+          <p class="lede" style="margin-top:12px;">O único ponto de entrada da infraestrutura. Nenhum outro serviço fica exposto para fora da rede docker.</p>
+          <ul class="facts">
+            <li>Recebe todo tráfego externo na porta <b class="mono" style="color:var(--text)">443</b>, exclusivamente via HTTPS.</li>
+            <li>Certificado TLS próprio, restrito a <b class="mono" style="color:var(--text)">TLSv1.2</b>/<b class="mono" style="color:var(--text)">1.3</b>.</li>
+            <li>Encaminha requisições PHP ao WordPress via FastCGI, sem servir a aplicação diretamente.</li>
+          </ul>
+        </div>
+        <div class="code-card">
+          <div class="cc-head"><span>Dockerfile · resumo</span><span>nginx</span></div>
+          <pre><span class="c"># imagem base fixa, sem "latest"</span>
+<span class="k">FROM</span> alpine:3.20
+
+<span class="k">RUN</span> apk add --no-cache nginx openssl
+
+<span class="c"># certificado autoassinado gerado no build</span>
+<span class="k">RUN</span> openssl req -x509 -nodes -days 365 \
+    -newkey rsa:2048 \
+    -out /etc/nginx/ssl/cert.pem \
+    -keyout /etc/nginx/ssl/key.pem
+
+<span class="k">COPY</span> conf/nginx.conf /etc/nginx/nginx.conf
+
+<span class="k">EXPOSE</span> 443
+<span class="k">CMD</span> [<span class="s">"nginx"</span>, <span class="s">"-g"</span>, <span class="s">"daemon off;"</span>]</pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5 · WORDPRESS -->
+    <section class="slide" data-label="WordPress">
+      <div class="slide-inner service-grid">
+        <div>
+          <div class="service-num">05</div>
+          <h1 class="title" style="margin-top:6px;">wordpress<span class="accent">.</span></h1>
+          <p class="lede" style="margin-top:12px;">A aplicação em si, processada via <span class="mono">php-fpm</span> — sem servidor web embutido, sem porta exposta para fora da rede.</p>
+          <ul class="facts">
+            <li>Instalação e configuração automatizadas com <b class="mono" style="color:var(--text)">wp-cli</b> no primeiro boot.</li>
+            <li>Credenciais e URLs vêm de variáveis de ambiente definidas em <b class="mono" style="color:var(--text)">.env</b>, nunca hardcoded.</li>
+            <li>Fala com o banco pelo nome do serviço <b class="mono" style="color:var(--text)">mariadb</b>, resolvido pela rede docker.</li>
+          </ul>
+        </div>
+        <div class="code-card">
+          <div class="cc-head"><span>entrypoint.sh · resumo</span><span>wordpress</span></div>
+          <pre><span class="c"># aguarda o banco responder antes de configurar</span>
+<span class="k">until</span> mysqladmin ping -h mariadb --silent; <span class="k">do</span>
+  sleep 1
+<span class="k">done</span>
+
+<span class="c"># configura o WordPress só na primeira execução</span>
+wp core install \
+  --url=<span class="s">"$DOMAIN_NAME"</span> \
+  --admin_user=<span class="s">"$WP_ADMIN"</span> \
+  --admin_password=<span class="s">"$WP_ADMIN_PASS"</span>
+
+<span class="k">exec</span> php-fpm7 -F</pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6 · MARIADB -->
+    <section class="slide" data-label="MariaDB">
+      <div class="slide-inner service-grid">
+        <div>
+          <div class="service-num">06</div>
+          <h1 class="title" style="margin-top:6px;">mariadb<span class="accent">.</span></h1>
+          <p class="lede" style="margin-top:12px;">A camada de dados. Fica isolada na rede interna — o único cliente autorizado a se conectar é o WordPress.</p>
+          <ul class="facts">
+            <li>Banco e usuário criados por um script de inicialização, a partir das variáveis do <b class="mono" style="color:var(--text)">.env</b>.</li>
+            <li>Os dados nunca vivem dentro do contêiner: sempre num volume persistente.</li>
+            <li>Contêiner descartável — os dados sobrevivem a qualquer rebuild.</li>
+          </ul>
+        </div>
+        <div class="code-card">
+          <div class="cc-head"><span>Dockerfile · resumo</span><span>mariadb</span></div>
+          <pre><span class="c"># mesma base das demais imagens</span>
+<span class="k">FROM</span> alpine:3.20
+
+<span class="k">RUN</span> apk add --no-cache mariadb mariadb-client
+
+<span class="k">COPY</span> tools/init-db.sh /usr/local/bin/init-db.sh
+<span class="k">COPY</span> conf/my.cnf /etc/my.cnf.d/inception.cnf
+
+<span class="k">VOLUME</span> [<span class="s">"/var/lib/mysql"</span>]
+<span class="k">EXPOSE</span> 3306
+
+<span class="k">CMD</span> [<span class="s">"/usr/local/bin/init-db.sh"</span>]</pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7 · VOLUMES -->
+    <section class="slide" data-label="Volumes">
+      <div class="slide-inner">
+        <div class="eyebrow"><span class="idx">07</span> persistência</div>
+        <h1 class="title">Contêineres morrem. <span class="accent">Dados não.</span></h1>
+        <p class="lede">Contêiner é descartável por natureza — pode ser destruído e reconstruído a qualquer momento. Os dados de verdade vivem fora dele, em bind mounts explícitos no host.</p>
+        <div class="grid cols-2">
+          <div class="card">
+            <div class="rule-head"><span class="icon-ok">✓</span><h3>~/data/wordpress</h3></div>
+            <p>Arquivos, temas, plugins e uploads da aplicação — montados no contêiner WordPress.</p>
+          </div>
+          <div class="card">
+            <div class="rule-head"><span class="icon-ok">✓</span><h3>~/data/mariadb</h3></div>
+            <p>Os arquivos reais do banco de dados — montados no contêiner MariaDB.</p>
+          </div>
+        </div>
+        <div class="callout"><b>Na prática:</b> <code>docker-compose down</code> seguido de <code>up --build</code> não apaga nada — o próximo boot encontra o mesmo site e o mesmo banco.</div>
+      </div>
+    </section>
+
+    <!-- 8 · REDE -->
+    <section class="slide" data-label="Rede">
+      <div class="slide-inner">
+        <div class="eyebrow"><span class="idx">08</span> rede docker</div>
+        <h1 class="title">Contêineres que se <span class="accent">conhecem pelo nome</span>.</h1>
+        <p class="lede">Uma rede <span class="mono">bridge</span> dedicada, definida no próprio <code>docker-compose.yml</code>, conecta os três serviços — e só eles.</p>
+        <div class="grid cols-3">
+          <div class="card"><div class="rule-head"><span class="icon-ok">✓</span><h3>DNS interno</h3></div><p>Cada serviço enxerga os outros pelo nome definido no compose: <code>nginx</code>, <code>wordpress</code>, <code>mariadb</code>.</p></div>
+          <div class="card"><div class="rule-head"><span class="icon-ok">✓</span><h3>Superfície mínima</h3></div><p>Nenhuma porta é publicada para o host além da 443 do NGINX.</p></div>
+          <div class="card"><div class="rule-head"><span class="icon-ok">✓</span><h3>Isolamento por padrão</h3></div><p>Sem rede compartilhada com outros projetos, sem <code>host</code>, sem exceções.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 9 · BÔNUS -->
+    <section class="slide" data-label="Bônus">
+      <div class="slide-inner">
+        <div class="eyebrow"><span class="idx">09</span> parte bônus</div>
+        <h1 class="title">Além do <span class="accent2">obrigatório</span>.</h1>
+        <p class="lede">Serviços extras, cada um também isolado em seu próprio contêiner, seguindo as mesmas regras da parte mandatória.</p>
+        <div class="grid cols-3">
+          <div class="card"><h3 style="margin-bottom:6px;">redis</h3><p>Cache de objetos para acelerar o WordPress.</p></div>
+          <div class="card"><h3 style="margin-bottom:6px;">ftp server</h3><p>Acesso aos arquivos do WordPress via FTP.</p></div>
+          <div class="card"><h3 style="margin-bottom:6px;">site estático</h3><p>Uma página adicional, sem framework, servida à parte.</p></div>
+          <div class="card"><h3 style="margin-bottom:6px;">adminer</h3><p>Interface web para administrar o MariaDB.</p></div>
+          <div class="card"><h3 style="margin-bottom:6px;">serviço à escolha</h3><p>Qualquer serviço extra, desde que justificado na defesa.</p></div>
+        </div>
+        <div class="callout"><b>Atenção:</b> o bônus só é avaliado se a parte obrigatória estiver 100% correta.</div>
+      </div>
+    </section>
+
+    <!-- 10 · FIM -->
+    <section class="slide" data-label="Fim">
+      <div class="slide-inner end-wrap">
+        <div class="mark">
+          <svg width="52" height="52" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="var(--panel)" stroke="var(--border-strong)"/><polygon points="10,10 54,10 54,40 40,54 10,54" fill="var(--accent)"/><text x="31" y="40" font-family="var(--font-mono)" font-weight="800" font-size="22" fill="#04070a" text-anchor="middle">42</text></svg>
+        </div>
+        <h1 class="title" style="max-width:none;">docker-compose down<span class="accent">.</span></h1>
+        <p class="lede">Inception — Common Core, 42.<br>Feito com contêineres, café e alguns rebuilds a mais.</p>
+      </div>
+    </section>
+
+  </main>
+
+  <div class="hud">
+    <div class="counter"><b id="curNum">01</b> / <span id="totalNum">11</span></div>
+    <div class="dots" id="dots" role="tablist" aria-label="Navegação de slides"></div>
+    <div class="arrows">
+      <button id="prevBtn" aria-label="Slide anterior">←</button>
+      <button id="nextBtn" aria-label="Próximo slide">→</button>
+    </div>
+  </div>
+
+<script>
+(function(){
+  var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(reduced) document.body.setAttribute('data-reduced','');
+
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var total = slides.length;
+  var current = 0;
+
+  var progress = document.getElementById('progress');
+  var dotsWrap = document.getElementById('dots');
+  var curNum = document.getElementById('curNum');
+  var totalNum = document.getElementById('totalNum');
+  var prevBtn = document.getElementById('prevBtn');
+  var nextBtn = document.getElementById('nextBtn');
+  var hint = document.getElementById('hint');
+
+  totalNum.textContent = String(total).padStart(2,'0');
+
+  slides.forEach(function(_, i){
+    var b = document.createElement('button');
+    b.setAttribute('role','tab');
+    b.setAttribute('aria-label', slides[i].dataset.label || ('Slide ' + (i+1)));
+    b.addEventListener('click', function(){ goTo(i); dismissHint(); });
+    dotsWrap.appendChild(b);
+  });
+  var dotEls = Array.prototype.slice.call(dotsWrap.children);
+
+  function render(){
+    slides.forEach(function(s, i){
+      s.classList.remove('active','prev','next');
+      if(i === current) s.classList.add('active');
+      else if(i < current) s.classList.add('prev');
+      else s.classList.add('next');
+    });
+    dotEls.forEach(function(d, i){ d.classList.toggle('on', i === current); });
+    progress.style.width = ((current+1)/total*100) + '%';
+    curNum.textContent = String(current+1).padStart(2,'0');
+    prevBtn.disabled = current === 0;
+    nextBtn.disabled = current === total-1;
+  }
+
+  function goTo(i){
+    current = Math.max(0, Math.min(total-1, i));
+    render();
+  }
+  function next(){ if(current < total-1) goTo(current+1); }
+  function prev(){ if(current > 0) goTo(current-1); }
+
+  prevBtn.addEventListener('click', function(){ prev(); dismissHint(); });
+  nextBtn.addEventListener('click', function(){ next(); dismissHint(); });
+
+  window.addEventListener('keydown', function(e){
+    if(['ArrowRight','PageDown',' '].indexOf(e.key) > -1){ e.preventDefault(); next(); dismissHint(); }
+    else if(['ArrowLeft','PageUp'].indexOf(e.key) > -1){ e.preventDefault(); prev(); dismissHint(); }
+    else if(e.key === 'Home'){ goTo(0); dismissHint(); }
+    else if(e.key === 'End'){ goTo(total-1); dismissHint(); }
+  });
+
+  var touchStartX = null;
+  document.addEventListener('touchstart', function(e){ touchStartX = e.touches[0].clientX; }, {passive:true});
+  document.addEventListener('touchend', function(e){
+    if(touchStartX === null) return;
+    var dx = e.changedTouches[0].clientX - touchStartX;
+    if(Math.abs(dx) > 50){ dx < 0 ? next() : prev(); dismissHint(); }
+    touchStartX = null;
+  }, {passive:true});
+
+  var hintDismissed = false;
+  function dismissHint(){ if(hintDismissed) return; hintDismissed = true; hint.classList.add('hide'); }
+  setTimeout(dismissHint, 5000);
+
+  render();
+
+  /* ---------- hero typewriter ---------- */
+  var cmdText = 'docker-compose up --build -d';
+  var typedCmd = document.getElementById('typedCmd');
+  var outLines = document.getElementById('outLines');
+  var cursor = document.getElementById('cursor');
+  var lines = [
+    'Creating network "inception" ... <span class="ok">done</span>',
+    'Creating mariadb ... <span class="ok">done</span>',
+    'Creating wordpress ... <span class="ok">done</span>',
+    'Creating nginx ... <span class="ok">done</span>'
+  ];
+  var boxes = Array.prototype.slice.call(document.querySelectorAll('#stackVis .box'));
+
+  function typeCommand(cb){
+    if(reduced){ typedCmd.textContent = cmdText; cb(); return; }
+    var i = 0;
+    (function step(){
+      if(i <= cmdText.length){
+        typedCmd.textContent = cmdText.slice(0, i);
+        i++;
+        setTimeout(step, 28);
+      } else { cb(); }
+    })();
+  }
+
+  function showLines(cb){
+    var i = 0;
+    (function step(){
+      if(i < lines.length){
+        var d = document.createElement('div');
+        d.className = 'out-line';
+        d.innerHTML = lines[i];
+        outLines.appendChild(d);
+        requestAnimationFrame(function(){ d.classList.add('show'); });
+        i++;
+        setTimeout(step, reduced ? 0 : 420);
+      } else { cb(); }
+    })();
+  }
+
+  function showBoxes(){
+    boxes.forEach(function(b, i){
+      setTimeout(function(){ b.classList.add('show'); }, reduced ? 0 : i*180);
+    });
+  }
+
+  setTimeout(function(){
+    typeCommand(function(){
+      cursor.style.display = 'none';
+      showLines(showBoxes);
+    });
+  }, 500);
+})();
+</script>
+</body>
+</html>

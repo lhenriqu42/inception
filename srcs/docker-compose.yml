@@ -1,0 +1,133 @@
+x-common-configs: &common-configs
+  restart: on-failure
+  env_file:
+    - .env
+  networks:
+    - inception_network
+  
+secrets:
+  db_root_password:
+    file: ../secrets/db_root_password.txt
+  db_password:
+    file: ../secrets/db_password.txt
+  wp_admin_password:
+    file: ../secrets/wp_admin_password.txt
+  wp_user_password:
+    file: ../secrets/wp_user_password.txt
+  ftp_password:
+    file: ../secrets/ftp_password.txt
+  portainer_password:
+    file: ../secrets/portainer_password.txt
+
+volumes:
+  mariadb_data:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: /home/lhenriqu/data/mariadb
+  redis_data:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: /home/lhenriqu/data/redis
+  wordpress_data:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: /home/lhenriqu/data/wordpress
+  portainer_data:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: /home/lhenriqu/data/portainer
+
+networks:
+  inception_network:
+    driver: bridge
+
+services:
+  mariadb:
+    build: requirements/mariadb
+    image: mariadb:inception
+    container_name: mariadb
+    volumes:
+      - mariadb_data:/var/lib/mysql
+    secrets:
+        - db_password
+        - db_root_password
+    <<: *common-configs
+
+  nginx:
+    build: requirements/nginx
+    image: nginx:inception
+    container_name: nginx
+    ports:
+        - "80:80"
+        - "${WEB_PORT}:${WEB_PORT}"
+    volumes:
+        - wordpress_data:/var/www/html
+    <<: *common-configs
+
+  redis:
+    build: requirements/bonus/redis
+    image: redis:inception
+    container_name: redis
+    ports:
+        - "${REDIS_PORT}:${REDIS_PORT}"
+    volumes:
+        - redis_data:/data
+    <<: *common-configs
+
+  wordpress:
+    build: requirements/wordpress
+    image: wordpress:inception
+    container_name: wordpress
+    depends_on:
+      - mariadb
+      - redis
+    volumes:
+        - wordpress_data:/var/www/html
+    secrets:
+        - db_password
+        - wp_admin_password
+        - wp_user_password
+    <<: *common-configs
+
+  adminer:
+    build: requirements/bonus/adminer
+    image: adminer:inception
+    container_name: adminer
+    ports:
+        - "${ADMINER_PORT}:${ADMINER_PORT}"
+    <<: *common-configs
+  
+  ftp:
+    build: requirements/bonus/ftp
+    image: ftp:inception
+    container_name: ftp
+    ports:
+        - "${FTP_PORT}:${FTP_PORT}"
+        - "${FTP_PASV_MIN_PORT}:${FTP_PASV_MIN_PORT}"
+        - "${FTP_PASV_MAX_PORT}:${FTP_PASV_MAX_PORT}"
+    volumes:
+        - wordpress_data:/var/www/html
+    secrets:
+        - ftp_password
+    <<: *common-configs
+  
+  portainer:
+    build: requirements/bonus/portainer
+    image: portainer:inception
+    container_name: portainer
+    ports:
+        - "${PORTAINER_PORT}:${PORTAINER_PORT}"
+    secrets:
+        - portainer_password
+    <<: *common-configs
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - portainer_data:/data
